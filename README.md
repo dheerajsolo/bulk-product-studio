@@ -14,3 +14,6 @@ Open index.html in Chrome or Edge, or upload index.html and app.js to the root o
 
 ## Limitations
 Images remain local. URLs are generated but not verified or uploaded. Use actual hosting paths. Folder access requires explicit selection. Settings/history are stored in localStorage; large CSV backups may exceed browser quota. No service worker, login, or central sync. Online hosted app needs initial page access; local files work without internet. CSV is intended for trusted product data; spreadsheet apps may interpret formula-like values when opening CSV. XLSX writes literal text instead. Check CSV importer requirements before production upload.
+
+## V2 changes
+Folder and filename URL segments are lowercase, whitespace becomes a hyphen, and existing underscores and extensions are preserved (extensions lowercase). Actual local files are not renamed; hosting must match the generated names. Duplicate generated URLs are rejected. Select All URLs in image_url for the Jewlio 14-column format. Templates support {image 1}, {image_1}, {image1}, and {all_images}; numbering follows image priority. Missing numbered image references stop generation instead of exporting broken placeholders. Regenerate after changing image order or templates. Manually edited URL cells do not automatically rewrite already-generated HTML descriptions.
