@@ -17,3 +17,6 @@ Images remain local. URLs are generated but not verified or uploaded. Use actual
 
 ## V2 changes
 Folder and filename URL segments are lowercase, whitespace becomes a hyphen, and existing underscores and extensions are preserved (extensions lowercase). Actual local files are not renamed; hosting must match the generated names. Duplicate generated URLs are rejected. Select All URLs in image_url for the Jewlio 14-column format. Templates support {image 1}, {image_1}, {image1}, and {all_images}; numbering follows image priority. Missing numbered image references stop generation instead of exporting broken placeholders. Regenerate after changing image order or templates. Manually edited URL cells do not automatically rewrite already-generated HTML descriptions.
+
+## V3: persistent variable guides
+Each template field now displays clickable variable chips, a persistent example, and an empty-field placeholder. Insert any numbered image; the HTML description also supports inserting a complete image tag. Hints are not exported unless explicitly inserted. The CSV column list shows the required format. Existing storage keys and export engine are unchanged.
