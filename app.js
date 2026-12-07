@@ -46,3 +46,30 @@ $('csv').onclick=()=>exportFile('csv');$('xlsx').onclick=()=>exportFile('xlsx');
 function renderHistory(){$('historyRows').replaceChildren();history.forEach((h,i)=>{let tr=el('tr');[h.id,h.website+' / '+h.category,h.source,h.products+' / '+h.images,h.first+' — '+h.end,h.name].forEach(v=>tr.append(el('td',v)));let td=el('td'),b=el('button','Settings');b.className='secondary';b.onclick=()=>{load(h.config);suggest();status('Previous export settings loaded. Select a source folder to generate again.');location.hash='setup'};td.append(b);if(h.csv){b=el('button','CSV backup');b.onclick=()=>download(h.csv,h.name.replace(/\.xlsx$/i,'.csv'),'text/csv');td.append(b)}b=el('button','Delete');b.className='danger';b.onclick=()=>{if(confirm('Delete this history entry?')){history.splice(i,1);write('history',history);renderHistory()}};td.append(b);tr.append(td);$('historyRows').append(tr)})}
 $('backup').onclick=()=>download(JSON.stringify({version:1,presets,history,last,settings:config()},null,2),'bulk-product-studio-backup.json','application/json');$('restore').onchange=async()=>{try{let f=$('restore').files[0];if(!f)return;let b=JSON.parse(await f.text());if(b.version!==1||!b.presets||!Array.isArray(b.history)||!b.last||!b.settings)throw Error('Invalid backup');if(!confirm('Replace saved settings and history?'))return;presets=b.presets;history=b.history;last=b.last;load(b.settings);write('presets',presets);write('history',history);write('last',last);write('settings',config());refreshPresets();renderHistory();suggest()}catch(e){alert(e.message)}finally{$('restore').value=''}};$('clearHistory').onclick=()=>{if(confirm('Delete export history? SKU continuation remains.')){history=[];write('history',history);renderHistory()}};
 load(read('settings',{}));refreshPresets();renderHistory();suggest();render();
+
+// Persistent per-field template guides. Examples are hints, never exported unless inserted.
+function installVariableGuides(){
+ const common=['{product_title}','{slug}','{category}','{sku}','{price}','{sale_price}','{website}','{category_id}'];
+ const imgs=['{image 1}','{image 2}','{image 3}','{image 4}','{image 5}','{image 6}','{all_images}'];
+ const specs={
+ pattern:{tokens:['{base}','{category_slug}','{category}','{folder}','{root}','{filename}','{relative_path}'],example:'{base}/{category_slug}/{folder}/{filename}',note:'Used only in Custom URL pattern mode.'},
+ meta_title:{tokens:common,example:'{product_title} | Buy Online at {website}'},
+ meta_description:{tokens:common,example:'Shop {product_title} online at {website}. Explore our {category} collection.'},
+ product_subtitle:{tokens:common,example:'{category} | Everyday Style | SKU: {sku}'},
+ highlights:{tokens:common,example:'{product_title} | {category} | Selling price: {sale_price}'},
+ description:{tokens:[...common,...imgs],example:'<h2>{product_title}</h2>\n<picture>\n  <img src="{image 1}" alt="{product_title}">\n</picture>\n<img src="{image 2}" loading="lazy">',note:'Image numbers follow image priority. Use only images available in every product.'},
+ custom:{tokens:[...common,...imgs],example:'{"primary_banner":"{image 1}","custom_title":"{product_title}"}',note:'Valid JSON object required. Add matching field names to CSV columns.'},
+ columns:{tokens:[],example:'sku,title,slug,category_id,price,sale_price,discount_rate,stock,image_url,meta_title,meta_description,product_subtitle,highlights,description',note:'Column names only; no curly braces. image_url contains all comma-separated URLs in All URLs mode.'}
+ };
+ function insert(field,value){let a=field.selectionStart??field.value.length,b=field.selectionEnd??a;field.setRangeText(value,a,b,'end');field.focus();field.dispatchEvent(new Event('change',{bubbles:true}));}
+ function button(text,fn){let b=el('button',text);b.type='button';b.addEventListener('mousedown',e=>e.preventDefault());b.onclick=e=>{e.preventDefault();fn()};return b;}
+ for(const [id,spec] of Object.entries(specs)){
+  const field=$(id),guide=el('div');guide.className='variable-guide';field.placeholder=spec.example;
+  const heading=el('div',spec.tokens.length?'Available variables — click to insert':'Expected format');heading.className='guide-title';guide.append(heading);
+  if(spec.tokens.length){let bar=el('div');bar.className='tokens';for(let token of spec.tokens)bar.append(button(token,()=>insert(field,token)));guide.append(bar);}
+  if(!['pattern','columns','custom','description'].includes(id)){let line=el('div');line.className='tokens';for(let token of imgs)line.append(button(token,()=>insert(field,token)));guide.append(line);}
+  if(!['pattern','columns'].includes(id)){let line=el('div');line.className='insert-line';let n=el('input');n.type='number';n.min='1';n.step='1';n.value='7';n.setAttribute('aria-label','Image variable number for '+id);line.append(n,button('Insert image number',()=>{let i=Number(n.value);if(Number.isSafeInteger(i)&&i>0)insert(field,'{image '+i+'}');else alert('Enter a positive whole image number.')}));if(id==='description')line.append(button('Insert HTML image tag',()=>{let i=Number(n.value);if(Number.isSafeInteger(i)&&i>0)insert(field,'<img src="{image '+i+'}" alt="{product_title}" loading="lazy">');else alert('Enter a positive whole image number.')}));guide.append(line);}
+  if(spec.note)guide.append(el('div',spec.note));let example=el('div',spec.example);example.className='example';guide.append(example);let use=button('Use example format',()=>{if(field.value&&!confirm('Replace this field with the example format?'))return;field.value=spec.example;field.dispatchEvent(new Event('change',{bubbles:true}));field.focus()});use.className='example-action';guide.append(use);field.before(guide);
+ }
+}
+installVariableGuides();
